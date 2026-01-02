@@ -536,11 +536,12 @@ public class Game extends JFrame {
 
         if (castling) {
             if (dir > 0) {
-                movePiece(fromRow, 7, toRow, 5);
+                // Kingside castling - move rook from h-file to f-file
+                moveRookForCastling(fromRow, 7, toRow, 5);
             } else {
-                movePiece(fromRow, 0, toRow, 3);
+                // Queenside castling - move rook from a-file to d-file
+                moveRookForCastling(fromRow, 0, toRow, 3);
             }
-            gameLogic.moves.removeLast();
         }
 
         if (gameLogic.boardState[toRow][toCol].name.equals("Pawn")) {
@@ -576,6 +577,19 @@ public class Game extends JFrame {
         board.moveHistoryPanel.addMove(lastMove);
 
         gameLogic.saveMovesToFile();
+    }
+
+    /**
+     * Moves the rook during castling without switching timers or updating move
+     * history.
+     * This is a helper method to prevent the turn from switching twice during
+     * castling.
+     */
+    private void moveRookForCastling(int fromRow, int fromCol, int toRow, int toCol) {
+        gameLogic.boardState[toRow][toCol] = gameLogic.boardState[fromRow][fromCol];
+        gameLogic.boardState[fromRow][fromCol] = null;
+        gameLogic.boardState[toRow][toCol].haveMove = true;
+        board.moveSquare(fromRow, fromCol, toRow, toCol, gameLogic.boardState[toRow][toCol].getIcon());
     }
 
     /**
