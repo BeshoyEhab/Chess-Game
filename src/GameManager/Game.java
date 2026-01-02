@@ -219,7 +219,7 @@ public class Game extends JFrame {
             highlightCheck();
             board.repaint();
         }
-        
+
         // Play game start sound
         soundManager.playGameStart();
     }
@@ -231,18 +231,18 @@ public class Game extends JFrame {
     private void initializeNewGame() {
         NewGameDialog dialog = new NewGameDialog(this);
         dialog.setVisible(true);
-        
+
         if (!dialog.isConfirmed()) {
             // User cancelled - exit
             System.exit(0);
         }
-        
+
         // Set up based on dialog selections
         boolean vsAI = dialog.getSelectedMode() == NewGameDialog.GameMode.VS_AI;
-        
+
         gameLogic.player1.setName(dialog.getPlayer1Name());
         gameLogic.player1.setColor(dialog.getPlayer1Color());
-        
+
         if (vsAI) {
             gameLogic.player2 = new AI_Minimax();
             gameLogic.player2.setName("AI (" + dialog.getSelectedDifficulty() + ")");
@@ -251,21 +251,21 @@ public class Game extends JFrame {
         } else {
             gameLogic.player2.setName(dialog.getPlayer2Name());
         }
-        
+
         gameLogic.player2.setColor(dialog.getPlayer1Color().equals("White") ? "Black" : "White");
         timerDuration = dialog.getTimerMinutes();
         gameLogic.timerDuration = timerDuration;
-        
+
         // Set current player (White always starts)
         gameLogic.currentPlayer = gameLogic.player1.getColor().equals("White") ? gameLogic.player1 : gameLogic.player2;
-        
+
         // If AI plays white, start AI immediately
         if (gameLogic.currentPlayer instanceof AI_Minimax) {
             ai = new AIPlayer(true, this, "White");
             ai.execute();
         }
     }
-    
+
     /** AI search depth based on difficulty selection */
     private int aiDepth = 3;
 
@@ -455,7 +455,7 @@ public class Game extends JFrame {
             case "Knight" -> new Knight(pieceColor);
             default -> new Queen(pieceColor);
         };
-        
+
         gameLogic.moves.getLast().promoteTo = selectedOption;
         board.removeSquare(row, col);
         board.addSquare(row, col, gameLogic.boardState[row][col].getIcon());
@@ -463,9 +463,11 @@ public class Game extends JFrame {
 
     public void highlightCheck() {
         if (gameLogic.underCheck(gameLogic.boardState, "White")) {
-            board.highlightSquare(gameLogic.getWhiteKingPosition()[0], gameLogic.getWhiteKingPosition()[1], ChessTheme.HIGHLIGHT_CHECK);
+            board.highlightSquare(gameLogic.getWhiteKingPosition()[0], gameLogic.getWhiteKingPosition()[1],
+                    ChessTheme.HIGHLIGHT_CHECK);
         } else if (gameLogic.underCheck(gameLogic.boardState, "Black")) {
-            board.highlightSquare(gameLogic.getBlackKingPosition()[0], gameLogic.getBlackKingPosition()[1], ChessTheme.HIGHLIGHT_CHECK);
+            board.highlightSquare(gameLogic.getBlackKingPosition()[0], gameLogic.getBlackKingPosition()[1],
+                    ChessTheme.HIGHLIGHT_CHECK);
         }
     }
 
@@ -562,14 +564,17 @@ public class Game extends JFrame {
                 : gameLogic.player1;
 
         board.setLastMove(fromRow, fromCol, toRow, toCol);
-        
+
         // Play appropriate sound effect
         Move lastMove = gameLogic.moves.getLast();
         boolean isCapture = lastMove.capturedPiece != null;
         boolean isCheck = gameLogic.underCheck(gameLogic.boardState, gameLogic.currentPlayer.getColor());
         boolean isPromotion = lastMove.promoteTo != null;
         soundManager.playMoveSound(isCapture, isCheck, castling, isPromotion);
-        
+
+        // Add move to history panel
+        board.moveHistoryPanel.addMove(lastMove);
+
         gameLogic.saveMovesToFile();
     }
 

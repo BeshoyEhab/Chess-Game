@@ -2,6 +2,7 @@ package Utilities;
 
 import Pieces.Piece;
 import ui.theme.ChessTheme;
+import ui.components.MoveHistoryPanel;
 import audio.SoundManager;
 
 import javax.swing.*;
@@ -46,6 +47,7 @@ public class ChessBoard extends JFrame {
     public JButton restartButton = new JButton("Restart");
     public JLabel player1Label = new JLabel("Player 1", SwingConstants.CENTER);
     public JLabel player2Label = new JLabel("Player 2", SwingConstants.CENTER);
+    public MoveHistoryPanel moveHistoryPanel = new MoveHistoryPanel();
     private Point lastMoveStart;
     private Point lastMoveEnd;
     private static final Color LAST_MOVE_START_COLOR = ChessTheme.HIGHLIGHT_LAST_MOVE_FROM;
@@ -197,11 +199,11 @@ public class ChessBoard extends JFrame {
         gbc.insets = new Insets(5, 10, 10, 10);
         rightPanel.add(blackTimerLabel, gbc);
 
-        // Spacer (pushes content to top/bottom)
+        // Move History Panel (replaces spacer)
         gbc.gridy++;
         gbc.weighty = 1.0;
         gbc.fill = GridBagConstraints.BOTH;
-        rightPanel.add(Box.createVerticalGlue(), gbc);
+        rightPanel.add(moveHistoryPanel, gbc);
 
         // Buttons
         gbc.gridy++;
