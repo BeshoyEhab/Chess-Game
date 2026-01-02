@@ -1,6 +1,8 @@
 package Utilities;
 
 import Pieces.Piece;
+import ui.theme.ChessTheme;
+import audio.SoundManager;
 
 import javax.swing.*;
 import java.awt.*;
@@ -46,8 +48,9 @@ public class ChessBoard extends JFrame {
     public JLabel player2Label = new JLabel("Player 2", SwingConstants.CENTER);
     private Point lastMoveStart;
     private Point lastMoveEnd;
-    private static final Color LAST_MOVE_START_COLOR = new Color(255, 255, 0, 100);
-    private static final Color LAST_MOVE_END_COLOR = new Color(255, 165, 0, 100);
+    private static final Color LAST_MOVE_START_COLOR = ChessTheme.HIGHLIGHT_LAST_MOVE_FROM;
+    private static final Color LAST_MOVE_END_COLOR = ChessTheme.HIGHLIGHT_LAST_MOVE_TO;
+    private static final Color LIGHT_SQUARE_COLOR = ChessTheme.LIGHT_SQUARE;
 
     /**
      * Tracks the remaining time for the White player in deciseconds.
@@ -313,7 +316,7 @@ public class ChessBoard extends JFrame {
      */
     private JPanel setSquare(int i, int j) {
         JPanel square = new JPanel(new BorderLayout());
-        square.setBackground((i + j) % 2 == 0 ? Color.WHITE : this.color);
+        square.setBackground((i + j) % 2 == 0 ? LIGHT_SQUARE_COLOR : this.color);
 
         return square;
     }
@@ -371,7 +374,8 @@ public class ChessBoard extends JFrame {
     }
 
     /**
-     * Moves a piece from one square to another on the board.
+     * Moves a piece from one square to another on the board with optional
+     * animation.
      * Removes the piece from the source square and places it in the destination
      * square.
      *
@@ -382,9 +386,66 @@ public class ChessBoard extends JFrame {
      * @param icon    ImageIcon representing the piece being moved
      */
     public void moveSquare(int fromRow, int fromCol, int toRow, int toCol, ImageIcon icon) {
+        // For now, do instant move (animation can be enabled later)
         removeSquare(toRow, toCol);
         addSquare(toRow, toCol, icon);
         removeSquare(fromRow, fromCol);
+    }
+
+    /**
+     * Moves a piece with smooth animation.
+     * Uses easing for natural-looking movement.
+     */
+    public void moveSquareAnimated(int fromRow, int fromCol, int toRow, int toCol, ImageIcon icon,
+            Runnable onComplete) {
+        // Remove piece from source immediately
+        removeSquare(fromRow, fromCol);
+
+        // Create animated label
+        JLabel animatedPiece = new JLabel(icon);
+        animatedPiece.setSize(squares[0][0].getWidth(), squares[0][0].getHeight());
+
+        // Calculate positions
+        Point startPosRaw = squares[fromRow][fromCol].getLocation();
+        Point endPosRaw = squares[toRow][toCol].getLocation();
+
+        // Convert to layered pane coordinates - use final variables for lambda
+        final Point startPos = SwingUtilities.convertPoint(squares[fromRow][fromCol].getParent(), startPosRaw,
+                getLayeredPane());
+        final Point endPos = SwingUtilities.convertPoint(squares[toRow][toCol].getParent(), endPosRaw,
+                getLayeredPane());
+
+        animatedPiece.setLocation(startPos);
+        getLayeredPane().add(animatedPiece, JLayeredPane.DRAG_LAYER);
+
+        // Animation timer
+        final int duration = ChessTheme.ANIMATION_DURATION_MS;
+        final long startTime = System.currentTimeMillis();
+
+        Timer animTimer = new Timer(1000 / ChessTheme.ANIMATION_FPS, null);
+        animTimer.addActionListener(e -> {
+            long elapsed = System.currentTimeMillis() - startTime;
+            float progress = Math.min(1.0f, elapsed / (float) duration);
+
+            // Ease-out cubic interpolation
+            float eased = 1.0f - (float) Math.pow(1 - progress, 3);
+
+            int x = (int) (startPos.x + (endPos.x - startPos.x) * eased);
+            int y = (int) (startPos.y + (endPos.y - startPos.y) * eased);
+            animatedPiece.setLocation(x, y);
+
+            if (progress >= 1.0f) {
+                animTimer.stop();
+                getLayeredPane().remove(animatedPiece);
+                removeSquare(toRow, toCol);
+                addSquare(toRow, toCol, icon);
+                repaint();
+                if (onComplete != null) {
+                    onComplete.run();
+                }
+            }
+        });
+        animTimer.start();
     }
 
     /**
@@ -398,7 +459,7 @@ public class ChessBoard extends JFrame {
         JLabel pieceLabel = new JLabel(icon);
         pieceLabel.setHorizontalAlignment(SwingConstants.CENTER);
         squares[row][col].add(pieceLabel);
-        squares[row][col].setBackground((row + col) % 2 == 0 ? Color.WHITE : this.color);
+        squares[row][col].setBackground((row + col) % 2 == 0 ? LIGHT_SQUARE_COLOR : this.color);
     }
 
     /**
@@ -418,7 +479,7 @@ public class ChessBoard extends JFrame {
     public void clearHighlights() {
         for (int i = 0; i < BOARD_SIZE; i++) {
             for (int j = 0; j < BOARD_SIZE; j++) {
-                squares[i][j].setBackground((i + j) % 2 == 0 ? Color.WHITE : this.color);
+                squares[i][j].setBackground((i + j) % 2 == 0 ? LIGHT_SQUARE_COLOR : this.color);
             }
         }
         if (lastMoveStart != null && lastMoveEnd != null) {

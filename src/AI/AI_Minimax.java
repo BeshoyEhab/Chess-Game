@@ -8,12 +8,13 @@ import java.util.ArrayList;
 import java.util.Random;
 
 public class AI_Minimax extends Player {
-    // Evaluation constants for piece values
-    private static final int PAWN_VALUE = 10;
-    private static final int KNIGHT_BISHOP_VALUE = 30;
-    private static final int ROOK_VALUE = 50;
-    private static final int QUEEN_VALUE = 90;
-    private static final int KING_VALUE = 1000;
+    // Evaluation constants for piece values (centipawns)
+    private static final int PAWN_VALUE = 100;
+    private static final int KNIGHT_VALUE = 320;
+    private static final int BISHOP_VALUE = 330;
+    private static final int ROOK_VALUE = 500;
+    private static final int QUEEN_VALUE = 900;
+    private static final int KING_VALUE = 20000;
 
     // New constants for checkmate and check evaluation
     private static final int CHECKMATE_VALUE = 100000;
@@ -59,6 +60,50 @@ public class AI_Minimax extends Player {
             { -10, 20, 40, 50, 50, 40, 20, -10 },
             { -30, -10, 20, 30, 30, 20, -10, -30 },
             { -50, -30, -10, 0, 0, -10, -30, -50 },
+    };
+
+    private static final int[][] BISHOP_TABLE = {
+            { -20, -10, -10, -10, -10, -10, -10, -20 },
+            { -10, 0, 0, 0, 0, 0, 0, -10 },
+            { -10, 0, 5, 10, 10, 5, 0, -10 },
+            { -10, 5, 5, 10, 10, 5, 5, -10 },
+            { -10, 0, 10, 10, 10, 10, 0, -10 },
+            { -10, 10, 10, 10, 10, 10, 10, -10 },
+            { -10, 5, 0, 0, 0, 0, 5, -10 },
+            { -20, -10, -10, -10, -10, -10, -10, -20 },
+    };
+
+    private static final int[][] ROOK_TABLE = {
+            { 0, 0, 0, 0, 0, 0, 0, 0 },
+            { 5, 10, 10, 10, 10, 10, 10, 5 },
+            { -5, 0, 0, 0, 0, 0, 0, -5 },
+            { -5, 0, 0, 0, 0, 0, 0, -5 },
+            { -5, 0, 0, 0, 0, 0, 0, -5 },
+            { -5, 0, 0, 0, 0, 0, 0, -5 },
+            { -5, 0, 0, 0, 0, 0, 0, -5 },
+            { 0, 0, 0, 5, 5, 0, 0, 0 },
+    };
+
+    private static final int[][] QUEEN_TABLE = {
+            { -20, -10, -10, -5, -5, -10, -10, -20 },
+            { -10, 0, 0, 0, 0, 0, 0, -10 },
+            { -10, 0, 5, 5, 5, 5, 0, -10 },
+            { -5, 0, 5, 5, 5, 5, 0, -5 },
+            { 0, 0, 5, 5, 5, 5, 0, -5 },
+            { -10, 5, 5, 5, 5, 5, 0, -10 },
+            { -10, 0, 5, 0, 0, 0, 0, -10 },
+            { -20, -10, -10, -5, -5, -10, -10, -20 },
+    };
+
+    private static final int[][] KING_MIDDLEGAME_TABLE = {
+            { -30, -40, -40, -50, -50, -40, -40, -30 },
+            { -30, -40, -40, -50, -50, -40, -40, -30 },
+            { -30, -40, -40, -50, -50, -40, -40, -30 },
+            { -30, -40, -40, -50, -50, -40, -40, -30 },
+            { -20, -30, -30, -40, -40, -30, -30, -20 },
+            { -10, -20, -20, -20, -20, -20, -20, -10 },
+            { 20, 20, 0, 0, 0, 0, 20, 20 },
+            { 20, 30, 10, 0, 0, 10, 30, 20 },
     };
 
     /**
@@ -253,12 +298,19 @@ public class AI_Minimax extends Player {
 
     /**
      * Get positional bonus from piece-square tables.
+     * For black pieces, we mirror the table vertically.
      */
     private static int getPieceSquareValue(Piece piece, int row, int col) {
+        // For black pieces, mirror the row to use the same tables
+        int tableRow = piece.color.equals("White") ? row : 7 - row;
+        
         return switch (piece.name) {
-            case "Pawn" -> PAWN_TABLE[row][col];
-            case "Knight" -> KNIGHT_TABLE[row][col];
-            case "King" -> KING_ENDGAME_TABLE[row][col];
+            case "Pawn" -> PAWN_TABLE[tableRow][col];
+            case "Knight" -> KNIGHT_TABLE[tableRow][col];
+            case "Bishop" -> BISHOP_TABLE[tableRow][col];
+            case "Rook" -> ROOK_TABLE[tableRow][col];
+            case "Queen" -> QUEEN_TABLE[tableRow][col];
+            case "King" -> KING_MIDDLEGAME_TABLE[tableRow][col]; // TODO: Use endgame table when appropriate
             default -> 0;
         };
     }
@@ -346,7 +398,8 @@ public class AI_Minimax extends Player {
             return 0;
         return switch (piece.name) {
             case "Pawn" -> PAWN_VALUE;
-            case "Knight", "Bishop" -> KNIGHT_BISHOP_VALUE;
+            case "Knight" -> KNIGHT_VALUE;
+            case "Bishop" -> BISHOP_VALUE;
             case "Rook" -> ROOK_VALUE;
             case "Queen" -> QUEEN_VALUE;
             case "King" -> KING_VALUE;

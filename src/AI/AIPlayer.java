@@ -85,11 +85,6 @@ public class AIPlayer extends SwingWorker<Move, Void> {
                     } else {
                         game.gameLogic.movesToStalemate = 0;
                     }
-                    game.board.switchTimers(game.gameLogic.currentPlayer.getColor());
-                    game.gameLogic.currentPlayer = aiColor.equals(game.gameLogic.player1.getColor())
-                            ? game.gameLogic.player2
-                            : game.gameLogic.player1;
-
                     // Log the move is now handled in Game.movePiece
                     // System.out.print(game.gameLogic.moves.size() % 2 == 1
                     // ? (game.gameLogic.moves.size() + 1) / 2 + ") " +

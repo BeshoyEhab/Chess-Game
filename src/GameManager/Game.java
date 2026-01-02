@@ -3,6 +3,10 @@ package GameManager;
 import AI.*;
 import Pieces.*;
 import Utilities.*;
+import ui.theme.ChessTheme;
+import ui.dialogs.NewGameDialog;
+import ui.dialogs.PromotionDialog;
+import audio.SoundManager;
 
 import javax.swing.*;
 import java.awt.*;
@@ -28,6 +32,7 @@ import java.nio.file.*;
 public class Game extends JFrame {
 
     public GameLogic gameLogic = new GameLogic();
+    private final SoundManager soundManager = SoundManager.getInstance();
 
     /// Defines the duration of the game timer for each player in minutes. Default
     /// value is 10 minutes. Can be configured during game initialization.
@@ -47,9 +52,9 @@ public class Game extends JFrame {
 
     /**
      * Defines the primary color used for one set of chessboard squares in the UI.
-     * Defaults to light gray to provide visual contrast.
+     * Uses the modern theme's dark square color.
      */
-    private final Color color = new Color(118, 150, 86);
+    private final Color color = ChessTheme.DARK_SQUARE;
 
     private AIPlayer ai;
 
@@ -214,68 +219,55 @@ public class Game extends JFrame {
             highlightCheck();
             board.repaint();
         }
+        
+        // Play game start sound
+        soundManager.playGameStart();
     }
 
     /**
-     * Initializes a new chess game. Prompts the players for their names, colors,
-     * and timer duration.
+     * Initializes a new chess game using the modern NewGameDialog.
+     * Sets up players, colors, and timer based on user selections.
      */
     private void initializeNewGame() {
-        // Prompt for player details
-        String[] opts = { "AI", "1vs1" };
-        String playAI = (String) JOptionPane.showInputDialog(this, "What do you want with?", "Play With",
-                JOptionPane.QUESTION_MESSAGE, null, opts, opts[0]);
-        if (playAI == null || playAI.equals("AI")) {
-            playAI = "AI";
+        NewGameDialog dialog = new NewGameDialog(this);
+        dialog.setVisible(true);
+        
+        if (!dialog.isConfirmed()) {
+            // User cancelled - exit
+            System.exit(0);
+        }
+        
+        // Set up based on dialog selections
+        boolean vsAI = dialog.getSelectedMode() == NewGameDialog.GameMode.VS_AI;
+        
+        gameLogic.player1.setName(dialog.getPlayer1Name());
+        gameLogic.player1.setColor(dialog.getPlayer1Color());
+        
+        if (vsAI) {
             gameLogic.player2 = new AI_Minimax();
-            gameLogic.player2.setName("AI MiniMax");
+            gameLogic.player2.setName("AI (" + dialog.getSelectedDifficulty() + ")");
+            // Store difficulty for AI depth configuration
+            aiDepth = dialog.getSelectedDifficulty().getDepth();
+        } else {
+            gameLogic.player2.setName(dialog.getPlayer2Name());
         }
-
-        gameLogic.player1.setName(JOptionPane.showInputDialog(this, "Player 1 name:"));
-        if (gameLogic.player1.getName() == null || gameLogic.player1.getName().trim().isEmpty()) {
-            gameLogic.player1.setName("Player 1");
-        }
-
-        if (!playAI.equals("AI")) {
-            gameLogic.player2.setName(JOptionPane.showInputDialog(this, "Player 2 name:"));
-            if (gameLogic.player2.getName() == null || gameLogic.player2.getName().trim().isEmpty()) {
-                gameLogic.player2.setName("Player 2");
-            }
-        }
-
-        Object[] options = { "White", "Black" };
-        gameLogic.player1.setColor(
-                (String) JOptionPane.showInputDialog(this, gameLogic.player1.getName() + " color:", "Color Selection",
-                        JOptionPane.PLAIN_MESSAGE, null, options, "White"));
-
-        if (gameLogic.player1.getColor() == null) {
-            gameLogic.player1.setColor("White"); // Default to White if no selection
-        }
-
-        gameLogic.player2.setColor(gameLogic.player1.getColor().equals("White") ? "Black" : "White");
-        if (gameLogic.player2.getColor().equals("White")) {
-            String aiColor = gameLogic.currentPlayer.getColor();
-            ai = new AIPlayer(gameLogic.currentPlayer.getColor().equals("White"), this, aiColor);
-            ai.execute();
-        }
-
-        // Prompt for timer duration
-        String timerInput = JOptionPane.showInputDialog(this, "Enter timer duration in minutes (default 10):");
-        try {
-            timerDuration = Integer.parseInt(timerInput);
-            if (timerDuration <= 0 || timerDuration > 60)
-                throw new NumberFormatException();
-        } catch (NumberFormatException e) {
-            timerDuration = 10; // Default timer duration
-        }
+        
+        gameLogic.player2.setColor(dialog.getPlayer1Color().equals("White") ? "Black" : "White");
+        timerDuration = dialog.getTimerMinutes();
         gameLogic.timerDuration = timerDuration;
-
+        
+        // Set current player (White always starts)
         gameLogic.currentPlayer = gameLogic.player1.getColor().equals("White") ? gameLogic.player1 : gameLogic.player2;
+        
+        // If AI plays white, start AI immediately
         if (gameLogic.currentPlayer instanceof AI_Minimax) {
             ai = new AIPlayer(true, this, "White");
             ai.execute();
         }
     }
+    
+    /** AI search depth based on difficulty selection */
+    private int aiDepth = 3;
 
     /**
      * Initializes the chessboard and user interface for the game.
@@ -332,7 +324,7 @@ public class Game extends JFrame {
                     Piece p = gameLogic.boardState[row][col];
                     if (p != null && gameLogic.currentPlayer.getColor().equals(p.color)) {
                         assistant(row, col);
-                        board.highlightSquare(row, col, Color.YELLOW);
+                        board.highlightSquare(row, col, ChessTheme.HIGHLIGHT_SELECTED);
                         board.repaint();
                     }
                 }
@@ -422,7 +414,7 @@ public class Game extends JFrame {
 
         highlightCheck();
 
-        board.highlightSquare(row, col, Color.YELLOW);
+        board.highlightSquare(row, col, ChessTheme.HIGHLIGHT_SELECTED);
         board.repaint();
         board.revalidate();
     }
@@ -454,45 +446,26 @@ public class Game extends JFrame {
      * @param col Column of the pawn that needs promotion.
      */
     private void showPromotionDialog(int row, int col) {
-        Object[] options = { "Queen", "Rook", "Bishop", "Knight" };
-        String selectedOption = (String) JOptionPane.showInputDialog(
-                this,
-                "Choose a piece to promote your pawn to:",
-                "Pawn Promotion",
-                JOptionPane.QUESTION_MESSAGE,
-                null,
-                options,
-                options[0]);
+        String pieceColor = gameLogic.boardState[row][col].color;
+        String selectedOption = PromotionDialog.showDialog(this, pieceColor);
 
-        if (selectedOption != null) {
-            switch (selectedOption) {
-                case "Queen":
-                    gameLogic.boardState[row][col] = new Queen(gameLogic.boardState[row][col].color);
-                    break;
-                case "Rook":
-                    gameLogic.boardState[row][col] = new Rook(gameLogic.boardState[row][col].color);
-                    break;
-                case "Bishop":
-                    gameLogic.boardState[row][col] = new Bishop(gameLogic.boardState[row][col].color);
-                    break;
-                case "Knight":
-                    gameLogic.boardState[row][col] = new Knight(gameLogic.boardState[row][col].color);
-                    break;
-            }
-            gameLogic.moves.getLast().promoteTo = selectedOption;
-        } else {
-            gameLogic.boardState[row][col] = new Queen(gameLogic.boardState[row][col].color);
-            gameLogic.moves.getLast().promoteTo = "Queen";
-        }
+        gameLogic.boardState[row][col] = switch (selectedOption) {
+            case "Rook" -> new Rook(pieceColor);
+            case "Bishop" -> new Bishop(pieceColor);
+            case "Knight" -> new Knight(pieceColor);
+            default -> new Queen(pieceColor);
+        };
+        
+        gameLogic.moves.getLast().promoteTo = selectedOption;
         board.removeSquare(row, col);
         board.addSquare(row, col, gameLogic.boardState[row][col].getIcon());
     }
 
     public void highlightCheck() {
         if (gameLogic.underCheck(gameLogic.boardState, "White")) {
-            board.highlightSquare(gameLogic.getWhiteKingPosition()[0], gameLogic.getWhiteKingPosition()[1], Color.RED);
+            board.highlightSquare(gameLogic.getWhiteKingPosition()[0], gameLogic.getWhiteKingPosition()[1], ChessTheme.HIGHLIGHT_CHECK);
         } else if (gameLogic.underCheck(gameLogic.boardState, "Black")) {
-            board.highlightSquare(gameLogic.getBlackKingPosition()[0], gameLogic.getBlackKingPosition()[1], Color.RED);
+            board.highlightSquare(gameLogic.getBlackKingPosition()[0], gameLogic.getBlackKingPosition()[1], ChessTheme.HIGHLIGHT_CHECK);
         }
     }
 
@@ -511,9 +484,9 @@ public class Game extends JFrame {
                 if (gameLogic.checkValidateMove(row, col, i, j, board.whiteTimeRemaining,
                         board.blackTimeRemaining)) {
                     if (gameLogic.boardState[i][j] == null) {
-                        board.addDot(i, j, calculateMidColor(Color.WHITE, color));
+                        board.addDot(i, j, ChessTheme.HIGHLIGHT_VALID_MOVE);
                     } else {
-                        board.highlightSquare(i, j, calculateMidColor(Color.WHITE, Color.red));
+                        board.highlightSquare(i, j, ChessTheme.HIGHLIGHT_CAPTURE);
                     }
                 }
             }
@@ -589,6 +562,14 @@ public class Game extends JFrame {
                 : gameLogic.player1;
 
         board.setLastMove(fromRow, fromCol, toRow, toCol);
+        
+        // Play appropriate sound effect
+        Move lastMove = gameLogic.moves.getLast();
+        boolean isCapture = lastMove.capturedPiece != null;
+        boolean isCheck = gameLogic.underCheck(gameLogic.boardState, gameLogic.currentPlayer.getColor());
+        boolean isPromotion = lastMove.promoteTo != null;
+        soundManager.playMoveSound(isCapture, isCheck, castling, isPromotion);
+        
         gameLogic.saveMovesToFile();
     }
 

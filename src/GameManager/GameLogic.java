@@ -19,8 +19,8 @@ public class GameLogic {
     public final ArrayList<Move> moves = new ArrayList<>();
     public Piece[][] boardState = Piece.getInitialSetup();
 
-    private int[] whiteKingPosition = new int[] { 7, 3 };
-    private int[] blackKingPosition = new int[] { 0, 3 };
+    private int[] whiteKingPosition = new int[] { 7, 4 };
+    private int[] blackKingPosition = new int[] { 0, 4 };
     public int movesToStalemate = 0;
 
     public int[] getWhiteKingPosition() {
@@ -51,8 +51,8 @@ public class GameLogic {
         moves.clear();
         currentPlayer = player1;
         movesToStalemate = 0;
-        whiteKingPosition = new int[] { 7, 3 };
-        blackKingPosition = new int[] { 0, 3 };
+        whiteKingPosition = new int[] { 7, 4 };
+        blackKingPosition = new int[] { 0, 4 };
     }
 
     public boolean checkValidateMove(int fromRow, int fromCol, int toRow, int toCol, int whiteTime, int blackTime) {
