@@ -187,8 +187,11 @@ public class ChessBoard extends JFrame {
         downIndexes.add(space);
         downIndexes.add(colLabels);
 
-        blackTimerLabel.setFont(new Font("Arial", Font.BOLD, 10));
-        whiteTimerLabel.setFont(new Font("Arial", Font.BOLD, 20));
+        // Use consistent font size for timers to prevent layout shifts
+        blackTimerLabel.setFont(new Font("Arial", Font.BOLD, 18));
+        whiteTimerLabel.setFont(new Font("Arial", Font.BOLD, 18));
+        blackTimerLabel.setPreferredSize(new Dimension(230, 30));
+        whiteTimerLabel.setPreferredSize(new Dimension(230, 30));
 
         // Configure right panel layout
         rightPanel.setPreferredSize(new Dimension(250, dims[0])); // Match board height, wider panel
@@ -620,19 +623,27 @@ public class ChessBoard extends JFrame {
             whiteTimer.stop();
             blackTimer.start();
             rightPanel.setBackground(Color.BLACK);
-            blackTimerLabel.setFont(new Font("Arial", Font.BOLD, 20));
-            whiteTimerLabel.setFont(new Font("Arial", Font.BOLD, 10));
+            // Use consistent font size to prevent layout shifts
+            blackTimerLabel.setForeground(ChessTheme.TIMER_ACTIVE);
+            whiteTimerLabel.setForeground(ChessTheme.TIMER_INACTIVE);
             for (int i = 0; i < rightPanel.getComponentCount(); i++) {
-                rightPanel.getComponent(i).setForeground(Color.WHITE);
+                Component comp = rightPanel.getComponent(i);
+                if (comp != blackTimerLabel && comp != whiteTimerLabel) {
+                    comp.setForeground(Color.WHITE);
+                }
             }
         } else {
             blackTimer.stop();
             whiteTimer.start();
             rightPanel.setBackground(Color.WHITE);
-            blackTimerLabel.setFont(new Font("Arial", Font.BOLD, 10));
-            whiteTimerLabel.setFont(new Font("Arial", Font.BOLD, 20));
+            // Use consistent font size to prevent layout shifts
+            blackTimerLabel.setForeground(ChessTheme.TIMER_INACTIVE);
+            whiteTimerLabel.setForeground(ChessTheme.TIMER_ACTIVE);
             for (int i = 0; i < rightPanel.getComponentCount(); i++) {
-                rightPanel.getComponent(i).setForeground(Color.BLACK);
+                Component comp = rightPanel.getComponent(i);
+                if (comp != blackTimerLabel && comp != whiteTimerLabel) {
+                    comp.setForeground(Color.BLACK);
+                }
             }
         }
     }

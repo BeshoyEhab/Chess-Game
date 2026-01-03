@@ -607,6 +607,11 @@ public class Game extends JFrame {
      * Handles undoing special moves such as castling and en passant.
      */
     private void undo() {
+        // Check if there are any moves to undo
+        if (gameLogic.moves.isEmpty()) {
+            return; // No moves to undo
+        }
+
         board.clearHighlights();
         for (int i = 0; i < 8; i++) {
             for (int j = 0; j < 8; j++) {
@@ -638,6 +643,9 @@ public class Game extends JFrame {
             board.switchTimers(gameLogic.currentPlayer.getColor());
             board.updateWhiteTimer(move.timers[0]);
             board.updateBlackTimer(move.timers[1]);
+
+            // Update move history panel
+            board.moveHistoryPanel.undoLastMove();
 
             if (gameLogic.currentPlayer instanceof AI_Minimax) {
                 undo();
