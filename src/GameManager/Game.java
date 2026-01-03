@@ -593,23 +593,6 @@ public class Game extends JFrame {
     }
 
     /**
-     * Calculates a midway color between white and the given color.
-     *
-     * @param color2 The second color in the calculation.
-     * @return The calculated middle color.
-     */
-    private Color calculateMidColor(Color color1, Color color2) {
-        int r = (color1.getRed() + color2.getRed()) / 2;
-        int g = (color1.getGreen() + color2.getGreen()) / 2;
-        int b = (color1.getBlue() + color2.getBlue()) / 2;
-        return new Color(r, g, b);
-    }
-
-    /**
-     * Reverts the last move made in the game, restoring the previous board state.
-     * Handles undoing special moves such as castling and en passant.
-     */
-    /**
      * Reverts the last move made in the game, restoring the previous board state.
      * Handles undoing special moves such as castling and en passant.
      */

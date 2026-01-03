@@ -85,11 +85,6 @@ public class AIPlayer extends SwingWorker<Move, Void> {
                     } else {
                         game.gameLogic.movesToStalemate = 0;
                     }
-                    // Log the move is now handled in Game.movePiece
-                    // System.out.print(game.gameLogic.moves.size() % 2 == 1
-                    // ? (game.gameLogic.moves.size() + 1) / 2 + ") " +
-                    // game.gameLogic.moves.getLast()
-                    // : "\t | " + game.gameLogic.moves.getLast() + "\n");
 
                     // Apply standard last move highlight
                     game.board.clearHighlights();

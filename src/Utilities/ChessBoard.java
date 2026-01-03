@@ -3,7 +3,6 @@ package Utilities;
 import Pieces.Piece;
 import ui.theme.ChessTheme;
 import ui.components.MoveHistoryPanel;
-import audio.SoundManager;
 
 import javax.swing.*;
 import java.awt.*;
