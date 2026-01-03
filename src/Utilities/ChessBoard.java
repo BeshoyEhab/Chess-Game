@@ -107,6 +107,21 @@ public class ChessBoard extends JFrame {
     /** Dimensions of the board. */
     private final int[] dims;
 
+    /** Whether the board is currently rotated (Black's perspective). */
+    private boolean isBoardRotated = false;
+
+    /** Whether the game is Human vs Human mode (enables rotation). */
+    private boolean vsHumanMode = false;
+
+    /** Row labels panel for coordinate display. */
+    private JPanel rowLabels;
+
+    /** Column labels panel for coordinate display. */
+    private JPanel colLabels;
+
+    /** The main board panel containing squares. */
+    private JPanel boardPanel;
+
     /**
      * Constructs a new ChessBoard with custom configuration.
      *
@@ -126,11 +141,11 @@ public class ChessBoard extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setResizable(false);
 
-        JPanel boardPanel = new JPanel(new GridLayout(BOARD_SIZE, BOARD_SIZE));
+        boardPanel = new JPanel(new GridLayout(BOARD_SIZE, BOARD_SIZE));
         boardPanel.setBorder(BorderFactory.createLineBorder(Color.BLACK));
 
         // Add row labels on the west
-        JPanel rowLabels = new JPanel(new GridLayout(BOARD_SIZE, 1));
+        rowLabels = new JPanel(new GridLayout(BOARD_SIZE, 1));
         for (int i = BOARD_SIZE - 1; i >= 0; i--) {
             JLabel label = new JLabel(String.valueOf(i + 1), SwingConstants.CENTER);
             label.setFont(new Font("Arial", Font.BOLD, 16));
@@ -138,7 +153,7 @@ public class ChessBoard extends JFrame {
         }
 
         // Add column labels on the bottom
-        JPanel colLabels = new JPanel(new GridLayout(1, BOARD_SIZE));
+        colLabels = new JPanel(new GridLayout(1, BOARD_SIZE));
         for (int i = 0; i < BOARD_SIZE; i++) {
             JLabel label = new JLabel(String.valueOf((char) ('A' + i)), SwingConstants.CENTER);
             label.setFont(new Font("Arial", Font.BOLD, 16));
@@ -625,5 +640,111 @@ public class ChessBoard extends JFrame {
     public void setPlayerNames(String p1, String p2) {
         player1Label.setText(p1);
         player2Label.setText(p2);
+    }
+
+    /**
+     * Sets whether the game is in Human vs Human mode.
+     * When enabled, the board will rotate after each move.
+     *
+     * @param vsHuman true if Human vs Human mode
+     */
+    public void setVsHumanMode(boolean vsHuman) {
+        this.vsHumanMode = vsHuman;
+    }
+
+    /**
+     * Returns whether the board is currently rotated (Black's perspective).
+     */
+    public boolean isBoardRotated() {
+        return isBoardRotated;
+    }
+
+    /**
+     * Rotates the board 180 degrees, switching between White and Black perspective.
+     * Only works in Human vs Human mode.
+     */
+    public void rotateBoard() {
+        if (!vsHumanMode) {
+            return;
+        }
+
+        isBoardRotated = !isBoardRotated;
+
+        // Remove all squares from board panel and re-add in reversed order
+        boardPanel.removeAll();
+
+        if (isBoardRotated) {
+            // Black's perspective: rows 0-7 displayed bottom to top, cols H-A
+            for (int i = BOARD_SIZE - 1; i >= 0; i--) {
+                for (int j = BOARD_SIZE - 1; j >= 0; j--) {
+                    boardPanel.add(squares[i][j]);
+                }
+            }
+        } else {
+            // White's perspective: rows 7-0 displayed top to bottom, cols A-H
+            for (int i = 0; i < BOARD_SIZE; i++) {
+                for (int j = 0; j < BOARD_SIZE; j++) {
+                    boardPanel.add(squares[i][j]);
+                }
+            }
+        }
+
+        // Update row and column labels
+        updateLabels();
+
+        // Swap player labels and timers visually
+        swapPanelLayout();
+
+        boardPanel.revalidate();
+        boardPanel.repaint();
+    }
+
+    /**
+     * Updates row and column labels based on current rotation state.
+     */
+    private void updateLabels() {
+        rowLabels.removeAll();
+        colLabels.removeAll();
+
+        if (isBoardRotated) {
+            // Black's perspective: rows 1-8 from top, cols H-A
+            for (int i = 0; i < BOARD_SIZE; i++) {
+                JLabel label = new JLabel(String.valueOf(i + 1), SwingConstants.CENTER);
+                label.setFont(new Font("Arial", Font.BOLD, 16));
+                rowLabels.add(label);
+            }
+            for (int i = BOARD_SIZE - 1; i >= 0; i--) {
+                JLabel label = new JLabel(String.valueOf((char) ('A' + i)), SwingConstants.CENTER);
+                label.setFont(new Font("Arial", Font.BOLD, 16));
+                colLabels.add(label);
+            }
+        } else {
+            // White's perspective: rows 8-1 from top, cols A-H
+            for (int i = BOARD_SIZE - 1; i >= 0; i--) {
+                JLabel label = new JLabel(String.valueOf(i + 1), SwingConstants.CENTER);
+                label.setFont(new Font("Arial", Font.BOLD, 16));
+                rowLabels.add(label);
+            }
+            for (int i = 0; i < BOARD_SIZE; i++) {
+                JLabel label = new JLabel(String.valueOf((char) ('A' + i)), SwingConstants.CENTER);
+                label.setFont(new Font("Arial", Font.BOLD, 16));
+                colLabels.add(label);
+            }
+        }
+
+        rowLabels.revalidate();
+        rowLabels.repaint();
+        colLabels.revalidate();
+        colLabels.repaint();
+    }
+
+    /**
+     * Swaps the visual layout of player labels and timers for rotated view.
+     */
+    private void swapPanelLayout() {
+        // Swap player labels
+        String tempName = player1Label.getText();
+        player1Label.setText(player2Label.getText());
+        player2Label.setText(tempName);
     }
 }

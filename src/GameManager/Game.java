@@ -56,6 +56,11 @@ public class Game extends JFrame {
      */
     private final Color color = ChessTheme.DARK_SQUARE;
 
+    /**
+     * Flag indicating if the game is Human vs Human mode (enables board rotation).
+     */
+    private boolean isVsHuman = false;
+
     private AIPlayer ai;
 
     /**
@@ -250,6 +255,7 @@ public class Game extends JFrame {
             aiDepth = dialog.getSelectedDifficulty().getDepth();
         } else {
             gameLogic.player2.setName(dialog.getPlayer2Name());
+            isVsHuman = true; // Enable board rotation for 1v1 mode
         }
 
         gameLogic.player2.setColor(dialog.getPlayer1Color().equals("White") ? "Black" : "White");
@@ -277,6 +283,7 @@ public class Game extends JFrame {
         EventQueue.invokeLater(() -> {
             // Initialize the chessboard
             board = new ChessBoard(new int[] { 800, 800 }, color, timerDuration);
+            board.setVsHumanMode(isVsHuman); // Enable rotation for 1v1 mode
             updateIcons();
             setCH();
             board.setVisible(true);
@@ -576,6 +583,9 @@ public class Game extends JFrame {
         // Add move to history panel
         board.moveHistoryPanel.addMove(lastMove);
 
+        // Rotate board for 1v1 mode
+        board.rotateBoard();
+
         gameLogic.saveMovesToFile();
     }
 
@@ -639,6 +649,9 @@ public class Game extends JFrame {
             } else {
                 board.setLastMove(-1, -1, -1, -1); // Clear highlight
             }
+
+            // Rotate board back for 1v1 mode
+            board.rotateBoard();
         }
         board.repaint();
         board.revalidate();
