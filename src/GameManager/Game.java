@@ -205,6 +205,8 @@ public class Game extends JFrame {
             if (choice == JOptionPane.YES_OPTION) {
                 gameLogic.restoreMovesFromFile();
                 timerDuration = gameLogic.timerDuration;
+                // Check if this is a human vs human game (player2 is not AI)
+                isVsHuman = !(gameLogic.player2 instanceof AI_Minimax);
             } else {
                 initializeNewGame();
             }
