@@ -1,2 +1,6 @@
 .idea/
 *.iml
+
+# Build/runtime artifacts
+out/
+players.txt
